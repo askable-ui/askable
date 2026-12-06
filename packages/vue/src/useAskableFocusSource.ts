@@ -44,7 +44,15 @@ export function useAskableFocusSource(
 
   let changeCount = 0;
 
+  let blurTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function cancelBlur(): void {
+    if (blurTimer !== undefined) clearTimeout(blurTimer);
+    blurTimer = undefined;
+  }
+
   function handleFocusIn(e: FocusEvent): void {
+    cancelBlur();
     const el = e.target as Element | null;
     changeCount += 1;
     snapshot.value = { focused: el ? elementToFocusSnapshot(el) : null, hasFocus: el != null, focusChangeCount: changeCount, lastChangedAt: new Date().toISOString() };
@@ -52,21 +60,29 @@ export function useAskableFocusSource(
   }
 
   function handleFocusOut(): void {
-    setTimeout(() => {
+    cancelBlur();
+    blurTimer = setTimeout(() => {
+      blurTimer = undefined;
       const active = document.activeElement;
       if (!active || active === document.body) {
-        snapshot.value = { ...snapshot.value!, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
+        snapshot.value = { focusChangeCount: changeCount, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
         result.notifyChanged();
       }
     }, 0);
   }
 
   onMounted(() => {
+    const active = document.activeElement;
+    const focused = active && active !== document.body ? active : null;
+    snapshot.value = { focused: focused ? elementToFocusSnapshot(focused) : null, hasFocus: focused !== null, focusChangeCount: changeCount, lastChangedAt: null };
+    result.notifyChanged();
+
     document.addEventListener('focusin', handleFocusIn);
     document.addEventListener('focusout', handleFocusOut);
   });
 
   onUnmounted(() => {
+    cancelBlur();
     document.removeEventListener('focusin', handleFocusIn);
     document.removeEventListener('focusout', handleFocusOut);
   });

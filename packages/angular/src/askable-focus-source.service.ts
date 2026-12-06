@@ -58,7 +58,19 @@ export class AskableFocusSourceService implements OnDestroy {
     this.isRegistered.set(true);
 
     if (typeof document !== 'undefined') {
+      const doc = document;
+      let blurTimer: ReturnType<typeof setTimeout> | undefined;
+      const cancelBlur = () => {
+        if (blurTimer !== undefined) clearTimeout(blurTimer);
+        blurTimer = undefined;
+      };
+
+      const active = doc.activeElement;
+      const focused = active && active !== doc.body ? active : null;
+      this._snapshot = { focused: focused ? elementToFocusSnapshot(focused) : null, hasFocus: focused !== null, focusChangeCount: 0, lastChangedAt: null };
+
       const handleFocusIn = (e: FocusEvent) => {
+        cancelBlur();
         const el = e.target as Element | null;
         this._changeCount += 1;
         this._snapshot = { focused: el ? elementToFocusSnapshot(el) : null, hasFocus: el != null, focusChangeCount: this._changeCount, lastChangedAt: new Date().toISOString() };
@@ -66,20 +78,24 @@ export class AskableFocusSourceService implements OnDestroy {
       };
 
       const handleFocusOut = () => {
-        setTimeout(() => {
-          const active = document.activeElement;
-          if (!active || active === document.body) {
-            this._snapshot = { ...this._snapshot!, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
+        cancelBlur();
+        blurTimer = setTimeout(() => {
+          blurTimer = undefined;
+          const current = doc.activeElement;
+          if (!current || current === doc.body) {
+            this._snapshot = { focusChangeCount: this._changeCount, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
             this.notifyChanged();
           }
         }, 0);
       };
 
-      document.addEventListener('focusin', handleFocusIn);
-      document.addEventListener('focusout', handleFocusOut);
+      doc.addEventListener('focusin', handleFocusIn);
+      doc.addEventListener('focusout', handleFocusOut);
+      // Clearing the timer stops a blur from a previous init() clobbering the next registration.
       this._cleanup = () => {
-        document.removeEventListener('focusin', handleFocusIn);
-        document.removeEventListener('focusout', handleFocusOut);
+        cancelBlur();
+        doc.removeEventListener('focusin', handleFocusIn);
+        doc.removeEventListener('focusout', handleFocusOut);
       };
     }
   }
