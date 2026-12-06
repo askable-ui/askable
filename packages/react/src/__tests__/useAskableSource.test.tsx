@@ -174,3 +174,24 @@ describe('useAskableSource', () => {
     ctx.destroy();
   });
 });
+
+describe('useAskableSource result identity', () => {
+  it('returns the same result object across rerenders', () => {
+    const ctx = createAskableContext();
+    const results: unknown[] = [];
+
+    function Consumer({ tick }: { tick: number }) {
+      results.push(useAskableSource('stable', { kind: 'test', resolve: () => tick }, { ctx }));
+      return null;
+    }
+
+    const view = render(<Consumer tick={0} />);
+    view.rerender(<Consumer tick={1} />);
+    view.rerender(<Consumer tick={2} />);
+
+    expect(results.length).toBeGreaterThanOrEqual(3);
+    for (const result of results) expect(result).toBe(results[0]);
+    view.unmount();
+    ctx.destroy();
+  });
+});
