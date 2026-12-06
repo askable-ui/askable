@@ -69,8 +69,8 @@ export function useAskableAbTestSource(
           return typeof e === 'function' ? e() : e;
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

@@ -54,16 +54,17 @@ export function useAskableSelectionSource(
   const getSelectionRef = useRef(getSelection);
   getSelectionRef.current = getSelection;
 
+  const hasCustomSelection = Boolean(getSelectionRef.current);
   const source = useMemo(
     () => createAskableSelectionSource({
-      getSelection: getSelectionRef.current ? () => getSelectionRef.current!() : undefined,
+      getSelection: hasCustomSelection ? () => getSelectionRef.current!() : undefined,
       maxLength,
       surroundingChars,
       describe,
       kind,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [hasCustomSelection, maxLength, surroundingChars, describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

@@ -86,8 +86,8 @@ export function useAskableDOMSource(
 
   const source = useMemo(
     () => createAskableDOMSource({ getElement, includeAttributes, includeHTML, maxTextLength, describe, kind }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [getElement, includeAttributes, includeHTML, maxTextLength, describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

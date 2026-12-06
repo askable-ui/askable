@@ -66,8 +66,8 @@ export function useAskableFormSource(
         resolveValue,
         sanitizeSnapshot,
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selector, kind, omitFields, maskPasswords],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [ref, selector, describe, kind, omitFields, maskPasswords, resolveLabel, resolveValue, sanitizeSnapshot],
   );
 
   const result = useAskableSource(id, formSource, { enabled, ctx, name, events });

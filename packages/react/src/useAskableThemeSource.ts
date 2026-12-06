@@ -67,8 +67,8 @@ export function useAskableThemeSource(
 
   const source = useMemo(
     () => createAskableThemeSource({ cssVars, getElement, describe, kind }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [cssVars, getElement, describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });
