@@ -61,8 +61,8 @@ export function useAskableWindowSource(
 
   const source = useMemo(
     () => createAskableWindowSource({ breakpoints, describe, kind }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [breakpoints, describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

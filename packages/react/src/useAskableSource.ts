@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   AskableAsyncPromptContextOptions,
   AskableContext,
@@ -94,12 +94,9 @@ export function useAskableSource(
     handleRef.current = null;
   }, []);
 
-  return {
-    ctx,
-    sourceId,
-    resolve,
-    toPromptContext,
-    notifyChanged,
-    unregister,
-  };
+  // Source hooks key effects on this object, so it must stay stable across renders.
+  return useMemo(
+    () => ({ ctx, sourceId, resolve, toPromptContext, notifyChanged, unregister }),
+    [ctx, sourceId, resolve, toPromptContext, notifyChanged, unregister],
+  );
 }

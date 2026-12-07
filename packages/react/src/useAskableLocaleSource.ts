@@ -46,8 +46,8 @@ export function useAskableLocaleSource(
 
   const source = useMemo(
     () => createAskableLocaleSource({ locale, timezone, describe, kind }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [locale, timezone, describe, kind],
   );
 
   return useAskableSource(id, source, { enabled, ctx, name, events });

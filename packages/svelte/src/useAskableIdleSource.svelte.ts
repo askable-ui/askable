@@ -94,13 +94,20 @@ export function useAskableIdleSource(
   }
 
   if (autoTrack) {
+    let detach: (() => void) | null = null;
+
     onMount(() => {
-      activityEvents.forEach((ev) => window.addEventListener(ev, markActive, { passive: true }));
+      const win = window;
+      activityEvents.forEach((ev) => win.addEventListener(ev, markActive, { passive: true }));
       timer = setInterval(update, 5000);
+      detach = () => activityEvents.forEach((ev) => win.removeEventListener(ev, markActive));
     });
+    // onDestroy also runs during SSR, where onMount never ran and `window` does not exist.
     onDestroy(() => {
-      activityEvents.forEach((ev) => window.removeEventListener(ev, markActive));
+      detach?.();
+      detach = null;
       if (timer) clearInterval(timer);
+      timer = null;
     });
   }
 

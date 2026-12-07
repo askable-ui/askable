@@ -142,8 +142,17 @@ export function useAskableKeyboardShortcut(
     onTrigger?.(context, e);
   };
 
-  onMount(() => window.addEventListener('keydown', handleKeyDown));
-  onDestroy(() => window.removeEventListener('keydown', handleKeyDown));
+  let detach: (() => void) | null = null;
+  onMount(() => {
+    const win = window;
+    win.addEventListener('keydown', handleKeyDown);
+    detach = () => win.removeEventListener('keydown', handleKeyDown);
+  });
+  // onDestroy also runs during SSR, where onMount never ran and `window` does not exist.
+  onDestroy(() => {
+    detach?.();
+    detach = null;
+  });
 
   return {
     get isOpen() { return isOpen; },

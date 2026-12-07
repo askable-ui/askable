@@ -77,8 +77,8 @@ export function useAskableFeatureFlagSource(
           return typeof f === 'function' ? f() : f;
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

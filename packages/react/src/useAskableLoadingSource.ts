@@ -91,8 +91,8 @@ export function useAskableLoadingSource(
         kind,
         getSnapshot: () => snapshotRef.current,
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

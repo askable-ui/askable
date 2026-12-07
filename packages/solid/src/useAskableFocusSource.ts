@@ -44,7 +44,17 @@ export function useAskableFocusSource(
   let changeCount = 0;
 
   createEffect(() => {
+    if (typeof document === 'undefined') return;
+    const doc = document;
+    let blurTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const cancelBlur = () => {
+      if (blurTimer !== undefined) clearTimeout(blurTimer);
+      blurTimer = undefined;
+    };
+
     function handleFocusIn(e: FocusEvent): void {
+      cancelBlur();
       const el = e.target as Element | null;
       changeCount += 1;
       setSnapshot({ focused: el ? elementToFocusSnapshot(el) : null, hasFocus: el != null, focusChangeCount: changeCount, lastChangedAt: new Date().toISOString() });
@@ -52,20 +62,28 @@ export function useAskableFocusSource(
     }
 
     function handleFocusOut(): void {
-      setTimeout(() => {
-        const active = document.activeElement;
-        if (!active || active === document.body) {
-          setSnapshot((prev) => ({ ...prev!, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() }));
+      cancelBlur();
+      blurTimer = setTimeout(() => {
+        blurTimer = undefined;
+        const active = doc.activeElement;
+        if (!active || active === doc.body) {
+          setSnapshot({ focusChangeCount: changeCount, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() });
           result.notifyChanged();
         }
       }, 0);
     }
 
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
+    const active = doc.activeElement;
+    const focused = active && active !== doc.body ? active : null;
+    setSnapshot({ focused: focused ? elementToFocusSnapshot(focused) : null, hasFocus: focused !== null, focusChangeCount: changeCount, lastChangedAt: null });
+    result.notifyChanged();
+
+    doc.addEventListener('focusin', handleFocusIn);
+    doc.addEventListener('focusout', handleFocusOut);
     onCleanup(() => {
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('focusout', handleFocusOut);
+      cancelBlur();
+      doc.removeEventListener('focusin', handleFocusIn);
+      doc.removeEventListener('focusout', handleFocusOut);
     });
   });
 

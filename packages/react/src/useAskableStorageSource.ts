@@ -69,8 +69,8 @@ export function useAskableStorageSource(
 
   const source = useMemo(
     () => createAskableStorageSource({ storage, keys, omitKeys, parseJSON, maskKeys, sanitize, describe, kind }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [storage, keys, omitKeys, parseJSON, maskKeys, sanitize, describe, kind],
   );
 
   const result = useAskableSource(id, source, { enabled, ctx, name, events });

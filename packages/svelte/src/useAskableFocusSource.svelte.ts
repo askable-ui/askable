@@ -57,7 +57,16 @@ export function useAskableFocusSource(
   const focusSource = createAskableFocusSource({ describe, kind, getSnapshot: () => snapshot });
   const result = useAskableSource(id, { ...focusSource, ...ctxOptions, ctx, observe, enabled });
 
+  let blurTimer: ReturnType<typeof setTimeout> | undefined;
+  let detach: (() => void) | null = null;
+
+  function cancelBlur(): void {
+    if (blurTimer !== undefined) clearTimeout(blurTimer);
+    blurTimer = undefined;
+  }
+
   function handleFocusIn(e: FocusEvent): void {
+    cancelBlur();
     const el = e.target as Element | null;
     changeCount += 1;
     snapshot = { focused: el ? elementToFocusSnapshot(el) : null, hasFocus: el != null, focusChangeCount: changeCount, lastChangedAt: new Date().toISOString() };
@@ -65,23 +74,37 @@ export function useAskableFocusSource(
   }
 
   function handleFocusOut(): void {
-    setTimeout(() => {
+    cancelBlur();
+    blurTimer = setTimeout(() => {
+      blurTimer = undefined;
       const active = document.activeElement;
       if (!active || active === document.body) {
-        snapshot = { ...snapshot!, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
+        snapshot = { focusChangeCount: changeCount, focused: null, hasFocus: false, lastChangedAt: new Date().toISOString() };
         result.notifyChanged();
       }
     }, 0);
   }
 
   onMount(() => {
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
+    const doc = document;
+    const active = doc.activeElement;
+    const focused = active && active !== doc.body ? active : null;
+    snapshot = { focused: focused ? elementToFocusSnapshot(focused) : null, hasFocus: focused !== null, focusChangeCount: changeCount, lastChangedAt: null };
+    result.notifyChanged();
+
+    doc.addEventListener('focusin', handleFocusIn);
+    doc.addEventListener('focusout', handleFocusOut);
+    detach = () => {
+      doc.removeEventListener('focusin', handleFocusIn);
+      doc.removeEventListener('focusout', handleFocusOut);
+    };
   });
 
+  // onDestroy also runs during SSR, where onMount never ran and `document` does not exist.
   onDestroy(() => {
-    document.removeEventListener('focusin', handleFocusIn);
-    document.removeEventListener('focusout', handleFocusOut);
+    cancelBlur();
+    detach?.();
+    detach = null;
   });
 
   return { ...result, get snapshot() { return snapshot; } };

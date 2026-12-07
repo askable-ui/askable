@@ -123,6 +123,7 @@ export function useAskableTableSource<TRow = unknown, TState = unknown>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       kind,
+      describe,
       maxRows,
       rows !== undefined,
       visibleRows !== undefined,

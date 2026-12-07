@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.7.2",
-    "@angular/build": "^21.2.24",
+    "@angular/build": "^21.2.32",
     "@angular/common": "21.2.23",
     "@angular/compiler": "21.2.23",
     "@angular/compiler-cli": "21.2.23",

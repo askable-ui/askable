@@ -104,8 +104,8 @@ export function useAskableErrorSource(
           return normalizeErrors(raw);
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind],
+    // useAskableSource keeps registration stable through its ref-backed proxy.
+    [describe, kind],
   );
 
   const result = useAskableSource(id, errorSource, { enabled, ctx, name, events });
